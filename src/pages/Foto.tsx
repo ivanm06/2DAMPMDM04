@@ -10,11 +10,12 @@ import { Camera, CameraResultType, CameraSource } from '@capacitor/camera';
 import { Filesystem, Directory } from '@capacitor/filesystem';
 
 const Foto: React.FC = () => {
-    const [isEscuchando, setIsEscuchando] = useState(false);
-    const [escuchado, setEscuchado] = useState('');
+    const [isEscuchando, setIsEscuchando] = useState<boolean>(false);
+    const [escuchado, setEscuchado] = useState<string>('');
     const [foto, setFoto] = useState<string | null>(null);
+    const [rutaReal, setRutaReal] = useState<string | null>(null);
     const [log, setLogs] = useState<string[]>([]);
-    const [guardando, setGuardando] = useState(false);
+    const [guardando, setGuardando] = useState<boolean>(false);
 
     const setLog = (t: string) => {
         setLogs(p => [t, ...p])
@@ -39,7 +40,9 @@ const Foto: React.FC = () => {
             await SpeechRecognition.requestPermissions();
             
             const result = await SpeechRecognition.start({
-                language: 'es-ES'
+                language: 'es-ES',
+                popup: false,
+                prompt: "Di foto"
             });
             
             if (result && result.matches && result.matches.length > 0) {
@@ -66,39 +69,49 @@ const Foto: React.FC = () => {
     const sacarFoto = async () => {
         try {
             const foto = await Camera.getPhoto({
-                resultType: CameraResultType.DataUrl,
+                resultType: CameraResultType.Uri,
                 source: CameraSource.Camera,
                 quality: 90
             });
-            
-            setFoto(foto.dataUrl!);
-            setLog('foto sacad');
+
+            setFoto(foto.webPath!);
+            setRutaReal(foto.path!);
+            setLog('foto sacada');
         } catch (error) {
             setLog('error al tomar foto');
         }
     };
 
-    const guardarFoto = async () => {
-        if (!foto) return;
 
-        setGuardando(true);
+    const guardarFoto = async () => {
+        if (!rutaReal) {
+            setLog("No hay ruta real de la foto");
+            return;
+        }
+
         try {
-            const base64Data = foto.split(',')[1];
             const fileName = `foto_${Date.now()}.jpg`;
-            
-            const result = await Filesystem.writeFile({
+
+            const file = await Filesystem.readFile({
+                path: rutaReal
+            });
+
+            const r = await Filesystem.writeFile({
                 path: fileName,
-                data: base64Data,
+                data: file.data,
                 directory: Directory.Documents
             });
-            
-            setLog(`La foto se ha guardado correctamente en: ${ result.uri }`);
+
+            setLog(`La foto se ha guardado correctamente en: ${ r.uri }`);
+
+
         } catch (error) {
-            setLog('error al guardar foto');
-        } finally {
-            setGuardando(false);
+            console.error(error);
+            setLog("Error al guardar foto: " + error);
         }
     };
+
+
 
     return (
         <IonPage>
