@@ -1,0 +1,7 @@
+{
+  "name": "foto-speech",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "react-vite"
+}
