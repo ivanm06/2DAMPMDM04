@@ -17,16 +17,22 @@ const Foto: React.FC = () => {
     const [log, setLogs] = useState<string[]>([]);
     const [guardando, setGuardando] = useState<boolean>(false);
 
+    // Para mostrar los logs en pantalla
     const setLog = (t: string) => {
         setLogs(p => [t, ...p])
     }
 
+    // Al hacer click en el botón
     const toggle = async (intento: number = 1) => {
+        // A veces no escucha y se cierra el micrófono rápido
+        // escuchamos varias veces para que tenga mas posibilidades de escuchar
         if (intento >= 3){
             setLog("no se ha podido escuchar")
             setIsEscuchando(false)
             return;
         }
+
+        // Si ya está activado, se desactiva y cierra el micro
         if (isEscuchando) {
             await SpeechRecognition.stop();
             setIsEscuchando(false);
@@ -39,6 +45,7 @@ const Foto: React.FC = () => {
         try {
             await SpeechRecognition.requestPermissions();
             
+            // Escucha en ESPAÑOL CASTELLANO
             const result = await SpeechRecognition.start({
                 language: 'es-ES',
                 popup: false,
@@ -60,12 +67,12 @@ const Foto: React.FC = () => {
             setIsEscuchando(false);
             if (error.message.includes('understand') || error.message.includes('No match')) return toggle(intento + 1);
             setLog(error)
-            //if(error.includes("understand")) toggle();
             console.error(error);
             setLog('Error: ' + error);
         }
     };
 
+    // Sacar foto
     const sacarFoto = async () => {
         try {
             const foto = await Camera.getPhoto({
@@ -73,7 +80,7 @@ const Foto: React.FC = () => {
                 source: CameraSource.Camera,
                 quality: 90
             });
-
+            // Guardar webPath (para mostrar en pantalla) y path (para guardar la imagen)
             setFoto(foto.webPath!);
             setRutaReal(foto.path!);
             setLog('foto sacada');
@@ -82,7 +89,7 @@ const Foto: React.FC = () => {
         }
     };
 
-
+    // Guardar Foto
     const guardarFoto = async () => {
         if (!rutaReal) {
             setLog("No hay ruta real de la foto");
@@ -92,10 +99,12 @@ const Foto: React.FC = () => {
         try {
             const fileName = `foto_${Date.now()}.jpg`;
 
+            // Primero leemos la foto en path
             const file = await Filesystem.readFile({
                 path: rutaReal
             });
 
+            // Creamos un archivo con esa misma información en la carpeta Documentos
             const r = await Filesystem.writeFile({
                 path: fileName,
                 data: file.data,
@@ -103,7 +112,6 @@ const Foto: React.FC = () => {
             });
 
             setLog(`La foto se ha guardado correctamente en: ${ r.uri }`);
-
 
         } catch (error) {
             console.error(error);
@@ -125,6 +133,7 @@ const Foto: React.FC = () => {
             </IonHeader>
             <IonContent>
                 <section style={{padding: "10px"}}>
+                    {/* Botón escuchar */}
                     <div style={{ textAlign: 'center', marginTop: '2rem' }}>
                         <IonButton
                             expand="block"
@@ -136,7 +145,8 @@ const Foto: React.FC = () => {
                         {isEscuchando ? 'Escuchando...' : 'Iniciar Reconocimiento de Voz'}
                         </IonButton>
                     </div>
-
+                    
+                    {/* Feedback de lo escuchado */}
                     {escuchado && (
                         <div style={{
                         marginTop: '1rem',
@@ -150,6 +160,7 @@ const Foto: React.FC = () => {
                         </div>
                     )}
 
+                    {/* Imagen y botón de guardar imagen */}
                     {foto && (
                         <div style={{ marginTop: '1rem' }}>
                         <IonImg src={foto} style={{ borderRadius: '8px' }} />
@@ -162,6 +173,7 @@ const Foto: React.FC = () => {
                         </div>
                     )}
 
+                    {/* Logs */}
                     {log.length > 0 && (
                         <div style={{
                         marginTop: '1rem',

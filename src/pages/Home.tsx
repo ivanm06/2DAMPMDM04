@@ -3,7 +3,8 @@ import './Home.css';
 import { useHistory } from 'react-router';
 
 const Home: React.FC = () => {
-    const history = useHistory();
+  // Usamos useHistory para después poder volver atrás con el menú superior
+  const history = useHistory();
 
   return (
     <IonPage>
